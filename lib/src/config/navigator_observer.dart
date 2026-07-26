@@ -29,11 +29,11 @@ class A11yNavigatorObserver extends NavigatorObserver with ChangeNotifier {
   // ── NavigatorObserver callbacks ──────────────────────────────────────────
 
   @override
-  void didPush(Route<dynamic> route, Route<dynamic>? previous) =>
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
       _onRouteEvent();
 
   @override
-  void didPop(Route<dynamic> route, Route<dynamic>? previous) =>
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) =>
       _onRouteEvent();
 
   @override

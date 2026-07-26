@@ -1,5 +1,4 @@
 import 'package:flutter/rendering.dart';
-import 'package:flutter/semantics.dart';
 import '../core/a11y_issue.dart';
 import '../core/severity.dart';
 import '../config/a11y_config.dart';

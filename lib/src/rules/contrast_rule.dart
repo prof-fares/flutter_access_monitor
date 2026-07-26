@@ -47,17 +47,13 @@ class ContrastRule extends RenderA11yRule {
     }
 
     // ColoredBox — used by Scaffold, Material, and explicit ColoredBox widgets
-    if (node.runtimeType.toString().contains('ColoredBox') ||
-        node.runtimeType.toString().contains('RenderColoredBox')) {
-      final props = DiagnosticPropertiesBuilder();
-      node.debugFillProperties(props);
-      for (final prop in props.properties) {
-        if (prop.name == 'color' && prop.value is Color) {
-          final c = prop.value as Color;
-          if (c.alpha > 0) bg = c;
-          break;
-        }
-      }
+    if (node.runtimeType.toString().contains('RenderColoredBox') ||
+        node.runtimeType.toString().contains('ColoredBox')) {
+      final dynamic d = node;
+      try {
+        final c = d.color as Color;
+        if (c.alpha > 0) bg = c;
+      } catch (_) {}
     }
 
     if (node is RenderParagraph && bg != null) {
