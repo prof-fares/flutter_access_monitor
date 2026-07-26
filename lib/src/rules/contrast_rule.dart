@@ -4,6 +4,7 @@ import '../core/severity.dart';
 import '../config/a11y_config.dart';
 import '../config/wcag_level.dart';
 import '../utils/color_utills.dart';
+import '../utils/debug_creator_utills.dart';
 import 'a11y_rule.dart';
 
 /// **A11Y-003** — Text must have sufficient contrast against its background.
@@ -48,10 +49,15 @@ class ContrastRule extends RenderA11yRule {
     // ColoredBox — used by Scaffold, Material, and explicit ColoredBox widgets
     if (node.runtimeType.toString().contains('ColoredBox') ||
         node.runtimeType.toString().contains('RenderColoredBox')) {
-      // ColoredBox stores its color in the painter; we attempt to extract it
-      // via the toString representation as a safe fallback.
-      // For direct subclasses, the colour is accessible via the object's field.
-      // We rely on BoxDecoration picking it up in the parent instead.
+      final props = DiagnosticPropertiesBuilder();
+      node.debugFillProperties(props);
+      for (final prop in props.properties) {
+        if (prop.name == 'color' && prop.value is Color) {
+          final c = prop.value as Color;
+          if (c.alpha > 0) bg = c;
+          break;
+        }
+      }
     }
 
     if (node is RenderParagraph && bg != null) {
@@ -103,7 +109,8 @@ class ContrastRule extends RenderA11yRule {
     final Color suggested = ColorUtils.suggestForeground(fg, bg, required);
     final String suggestedHex = ColorUtils.toHex(suggested);
     final double suggestedRatio = ColorUtils.contrastRatio(suggested, bg);
-
+    // In ContrastRule._checkParagraph
+    final info = extractCreatorInfo(paragraph); // ← add this
     issues.add(
       A11yIssue(
         ruleId: id,
@@ -119,6 +126,8 @@ class ContrastRule extends RenderA11yRule {
         severity: Severity.critical,
         globalRect: globalRect,
         wcagCriterion: config.wcagLevel == WcagLevel.aa ? '1.4.3' : '1.4.6',
+        creatorChain: info.chain,
+        widgetType: info.widgetType,
       ),
     );
   }

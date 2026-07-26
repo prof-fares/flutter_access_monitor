@@ -1,3 +1,5 @@
-## 0.0.1
+## 0.0.2
 
-* TODO: Describe initial release.
+- Fixed issue with contrast rule
+- Improved performance
+- Fixed issue with caching

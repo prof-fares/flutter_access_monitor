@@ -25,7 +25,8 @@ export 'src/core/severity.dart';
 // Configuration
 export 'src/config/a11y_config.dart';
 export 'src/config/wcag_level.dart';
-
+// Navigation  ← NEW in this release
+export 'src/config/navigator_observer.dart';
 // Rules (exported for custom rule extension)
 export 'src/rules/a11y_rule.dart';
 

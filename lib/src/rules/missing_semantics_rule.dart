@@ -3,14 +3,9 @@ import 'package:flutter/semantics.dart';
 import '../core/a11y_issue.dart';
 import '../core/severity.dart';
 import '../config/a11y_config.dart';
+import '../utils/debug_creator_utills.dart';
 import 'a11y_rule.dart';
 
-/// **A11Y-002** — Interactive and image widgets must have an accessible label.
-///
-/// Without a label, screen readers can only announce the widget type
-/// ("button") with no context about its purpose.
-///
-/// WCAG success criteria: 1.1.1 (non-text content), 4.1.2 (name, role, value).
 class MissingSemanticsRule extends A11yRule {
   const MissingSemanticsRule();
 
@@ -25,23 +20,26 @@ class MissingSemanticsRule extends A11yRule {
     SemanticsNode node,
     Rect globalRect,
     A11yConfig config,
+    RenderObject? renderObject, // ← NEW
   ) {
-    final bool isInteractive = _isInteractive(node);
+    final SemanticsData data = node.getSemanticsData();
+    final bool isInteractive = _isInteractive(node, data);
     final bool isImage = node.hasFlag(SemanticsFlag.isImage);
-
     if (!isInteractive && !isImage) return const [];
 
-    // A non-empty label, hint, or tooltip is sufficient.
     if (node.label.isNotEmpty ||
         node.tooltip.isNotEmpty ||
         node.hint.isNotEmpty) {
       return const [];
     }
-
-    // Text fields with a visible value are self-describing enough.
     if (node.hasFlag(SemanticsFlag.isTextField) && node.value.isNotEmpty) {
       return const [];
     }
+
+    // Extract creator info once, reuse for both issue types below.
+    final info = renderObject != null
+        ? extractCreatorInfo(renderObject)
+        : const DebugCreatorInfo();
 
     final String type = _typeName(node);
 
@@ -59,6 +57,8 @@ class MissingSemanticsRule extends A11yRule {
           severity: Severity.critical,
           globalRect: globalRect,
           wcagCriterion: '1.1.1',
+          creatorChain: info.chain, // ← NEW
+          widgetType: info.widgetType, // ← NEW
         ),
       ];
     }
@@ -77,13 +77,15 @@ class MissingSemanticsRule extends A11yRule {
         severity: Severity.critical,
         globalRect: globalRect,
         wcagCriterion: '4.1.2',
+        creatorChain: info.chain, // ← NEW
+        widgetType: info.widgetType, // ← NEW
       ),
     ];
   }
 
-  static bool _isInteractive(SemanticsNode node) {
-    return node.getSemanticsData().hasAction(SemanticsAction.tap) ||
-        node.getSemanticsData().hasAction(SemanticsAction.longPress) ||
+  static bool _isInteractive(SemanticsNode node, SemanticsData data) {
+    return data.hasAction(SemanticsAction.tap) ||
+        data.hasAction(SemanticsAction.longPress) ||
         node.hasFlag(SemanticsFlag.isButton) ||
         node.hasFlag(SemanticsFlag.isLink) ||
         node.hasFlag(SemanticsFlag.isSlider);

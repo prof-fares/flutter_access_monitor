@@ -1,37 +1,44 @@
-<!--
-This README describes the package. If you publish this package to pub.dev,
-this README's contents appear on the landing page for your package.
-
-For information about how to write a good package README, see the guide for
-[writing package pages](https://dart.dev/tools/pub/writing-package-pages).
-
-For general information about developing packages, see the Dart guide for
-[creating packages](https://dart.dev/guides/libraries/create-packages)
-and the Flutter guide for
-[developing packages and plugins](https://flutter.dev/to/develop-packages).
--->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/pub/v/flutter_access_monitor?label=pub.dev&logo=flutter&color=blue">
+  <img alt="pub.dev" src="https://img.shields.io/pub/v/flutter_access_monitor?label=pub.dev&logo=flutter">
+</picture>
+![License](https://img.shields.io/badge/license-MIT-green)
+![Flutter](https://img.shields.io/badge/Flutter-%3E%3D1.17.0-blue?logo=flutter)
+![Dart](https://img.shields.io/badge/Dart-%5E3.11.0-blue?logo=dart)
 
 # Flutter Access Monitor
 
-**Flutter Access Monitor** is a lightweight, production-safe accessibility (a11y) auditing package for Flutter applications. It provides real-time feedback on common accessibility issues directly within your app, helping you build more inclusive user experiences without runtime overhead.
+**Real-time WCAG accessibility auditing for Flutter apps — debug only, zero overhead in production.**
+
+Flutter Access Monitor automatically scans your widget tree for accessibility violations and renders visual overlays directly on the offending widgets. Catch contrast ratio failures, missing semantics labels, and undersized touch targets **before** they reach users.
+
+```dart
+void main() => runApp(
+  A11yAuditOverlay(child: MyApp()),
+);
+```
+
+---
 
 ## Features
 
-- **Real-time A11y Auditing**: Detects issues like insufficient color contrast, missing semantic labels, and small touch targets.
-- **Production-Safe**: All auditing logic is conditional and disabled in release builds by default, ensuring no performance impact on end-users.
-- **Customizable Configuration**: Configure WCAG levels (AA/AAA), minimum touch target sizes, and which checks to run.
-- **Visual Feedback**: A floating action button (in debug mode) shows the number of issues and allows quick access to the audit panel.
-- **Smart Suggestions**: Provides actionable hints and suggests appropriate foreground colors to meet contrast requirements.
+- **3 built-in WCAG rules** — touch targets (2.5.5), missing labels (4.1.2 / 1.1.1), colour contrast (1.4.3 / 1.4.6)
+- **Visual overlays** — coloured borders + tappable badges highlight every issue inline
+- **Audit panel** — expandable bottom sheet with descriptions, fix hints, and widget creator chains
+- **Floating audit button** — shows issue count at a glance, toggles overlays on/off
+- **Debounced re-audit** — automatically rescans on scroll, rotation, and navigation
+- **Navigator integration** — clears stale issues the instant a route transition starts
+- **Configurable** — WCAG AA/AAA, severity filtering, per-rule toggles, minimum touch target size
+- **Production-safe** — completely stripped in release builds (not a single extra widget or traversal)
+- **Zero dependencies** — built entirely on `package:flutter`, no third-party packages
 
-## Getting Started
+---
 
-### Installation
-
-Add the package to your `pubspec.yaml`:
+## Installation
 
 ```yaml
 dependencies:
-  flutter_access_monitor: ^0.0.1
+  flutter_access_monitor: ^0.0.6
 ```
 
 Then run:
@@ -40,11 +47,11 @@ Then run:
 flutter pub get
 ```
 
-### Usage
+---
 
-Wrap your root widget (e.g., `MaterialApp` or `CupertinoApp`) with `A11yAuditOverlay`.
+## Quick Start
 
-#### Basic Usage
+Wrap your root widget with `A11yAuditOverlay`. That's it.
 
 ```dart
 import 'package:flutter/material.dart';
@@ -64,60 +71,210 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'A11y Demo',
-      home: Scaffold(
-        appBar: AppBar(title: const Text('Accessibility Demo')),
-        body: const Center(
-          child: Text(
-            'Hello, World!',
-            style: TextStyle(fontSize: 24, color: Colors.grey), // Low contrast
-          ),
-        ),
-        floatingActionButton: FloatingActionButton(
-          onPressed: () {},
-          child: const Icon(Icons.add),
-        ),
-      ),
+      home: const MyHomePage(),
     );
   }
 }
 ```
 
-#### Custom Configuration
+In **debug mode** you'll see a floating badge in the bottom-right corner showing the issue count. Tap it to open the audit panel. In **release mode** the overlay vanishes completely — zero impact.
 
-You can customize the auditing behavior using `A11yConfig`.
+---
+
+## Usage
+
+### Configuration
+
+Customize which checks run and how strict they are:
 
 ```dart
 A11yAuditOverlay(
   config: A11yConfig(
-    wcagLevel: WcagLevel.aaa, // Stricter AAA compliance
-    minimumTouchTargetSize: 48.0, // Larger touch targets
-    checkSemanticsLabels: false, // Disable semantic checks
-    showFloatingButton: true, // Always show button (even in release)
+    wcagLevel: WcagLevel.aaa,       // Stricter AAA thresholds
+    minimumSeverity: Severity.warning, // Ignore 'info' issues
+    minimumTouchTargetSize: 48.0,     // Your own minimum
+    checkTouchTargets: true,
+    checkSemanticsLabels: true,
+    checkContrast: true,
+    showFloatingButton: true,
+    onIssuesFound: (issues) {
+      // Send to your analytics or CI logger
+      debugPrint('[A11y] ${issues.length} issue(s) found');
+    },
   ),
   child: const MyApp(),
 )
 ```
 
-## Additional Information
+### All Config Options
 
-### How It Works
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `wcagLevel` | `WcagLevel` | `aa` | Conformance level for contrast thresholds |
+| `minimumTouchTargetSize` | `double` | `44.0` | Minimum touch target dimension (logical px) |
+| `checkTouchTargets` | `bool` | `true` | Enable A11Y-001 (touch target size) |
+| `checkSemanticsLabels` | `bool` | `true` | Enable A11Y-002 (missing labels) |
+| `checkContrast` | `bool` | `true` | Enable A11Y-003 (colour contrast) |
+| `minimumSeverity` | `Severity` | `warning` | Minimum severity to surface |
+| `onIssuesFound` | callback | `null` | Fired after every scan |
+| `showFloatingButton` | `bool` | `true` | Show/hide the floating audit button |
 
-The package uses Flutter's `RenderObject` tree to traverse widgets and inspect their properties. It checks for:
-- **Color Contrast**: Uses WCAG 2.1 guidelines to calculate contrast ratios between foreground and background colors.
-- **Touch Targets**: Verifies that interactive elements meet minimum size requirements (default 44x44 logical pixels).
-- **Semantic Labels**: Checks for the presence of `Semantics` widgets with `label` properties for better screen reader support.
+### Navigator Integration
 
-### Debug Mode vs. Release Mode
+For immediate issue-clearing on route transitions, use `A11yNavigatorObserver`:
 
-- **Debug Mode**: The audit overlay is fully active. You will see the floating action button and can open the audit panel to view issues.
-- **Release Mode**: The overlay is effectively a no-op. It adds no overhead to your application's performance.
+```dart
+// 1. Create a shared instance (top-level or state field)
+final _a11yObserver = A11yNavigatorObserver();
 
-### License
+// 2. Add to MaterialApp
+MaterialApp(
+  navigatorObservers: [_a11yObserver],
+  home: const MyHomePage(),
+)
 
-This package is licensed under the MIT License.
+// 3. Pass to the overlay
+A11yAuditOverlay(
+  navigatorObserver: _a11yObserver,
+  child: MaterialApp( ... ),
+)
+```
 
-Copyright 2026 Fares Mohamed
+Now when the user navigates, stale overlays clear instantly and a fresh audit runs after the transition completes.
+
+### Callback Integration
+
+Use `onIssuesFound` to pipe issues into your own tooling:
+
+```dart
+A11yAuditOverlay(
+  config: A11yConfig(
+    onIssuesFound: (issues) {
+      // Log to console
+      for (final issue in issues) {
+        debugPrint('[${issue.ruleId}] ${issue.title} @ ${issue.globalRect}');
+      }
+    },
+  ),
+  child: const MyApp(),
+)
+```
+
+---
+
+## Rules Reference
+
+| ID | Rule | WCAG Criterion | Severity | Description |
+|----|------|---------------|----------|-------------|
+| A11Y-001 | Touch target too small | [2.5.5](https://www.w3.org/WAI/WCAG21/Understanding/target-size.html) | Critical | Interactive element smaller than 44×44 pt |
+| A11Y-002 | Missing semantics label | [4.1.2](https://www.w3.org/WAI/WCAG21/Understanding/name-role-value.html) / [1.1.1](https://www.w3.org/WAI/WCAG21/Understanding/non-text-content.html) | Critical | Interactive element or image with no accessible name |
+| A11Y-003 | Insufficient colour contrast | [1.4.3](https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum.html) (AA) / [1.4.6](https://www.w3.org/WAI/WCAG21/Understanding/contrast-enhanced.html) (AAA) | Critical | Text contrast below required ratio |
+
+Each issue includes:
+- The affected **widget type** and its **creator chain** (e.g. `IconButton ← Row ← AppBar ← MyScreen`)
+- A human-readable **description** of the violation
+- An actionable **fix hint** (including a suggested colour hex for contrast failures)
+- The **screen-space bounding box** so you can locate it visually
+
+---
+
+## Architecture
+
+```
+┌─────────────────────────────────────────────┐
+│               A11yAuditOverlay               │
+│  ┌───────────────────────────────────────┐   │
+│  │           App content (child)         │   │
+│  └───────────────────────────────────────┘   │
+│  ┌───────────────────────────────────────┐   │
+│  │         IssueOverlayLayer              │   │
+│  │  (badges + borders + tooltips)         │   │
+│  └───────────────────────────────────────┘   │
+│  ┌───────────────────────────────────────┐   │
+│  │         AuditPanel (bottom sheet)      │   │
+│  └───────────────────────────────────────┘   │
+│  ┌──────┐                                    │
+│  │  FAB │ (floating audit button)            │
+│  └──────┘                                    │
+└─────────────────────────────────────────────┘
+         │
+         ▼ (on scroll / route change / timer)
+┌─────────────────────────────────────────────┐
+│               A11yEngine                     │
+│  ┌────────────┐  ┌────────────────────┐     │
+│  │Semantics   │  │Render tree rules   │     │
+│  │tree rules  │  │(ContrastRule)      │     │
+│  │(TouchTarget│  └────────────────────┘     │
+│  │ Missing-   │                              │
+│  │ Semantics) │                              │
+│  └────────────┘                              │
+└─────────────────────────────────────────────┘
+```
+
+The engine runs two passes:
+1. **Semantics tree walk** — checks every `SemanticsNode` for touch target size and missing labels
+2. **Render tree walk** — inspects `RenderParagraph` nodes for colour contrast
+
+---
+
+## Debug vs Release Mode
+
+| Aspect | Debug | Release |
+|--------|-------|---------|
+| Overlay rendering | Full visual overlays | Child returned as-is |
+| Engine traversal | Semantics + render tree scan | No traversal |
+| Performance cost | Some (debounced, off-main-thread-safe) | **Zero** |
+| Floating button | Visible (configurable) | Hidden |
+| Code size | All audit code included | Tree-shaken by compiler |
+
+The `kDebugMode` guard at the top of `build()` ensures every audit widget is compiled away in release builds — there is literally no way for audit code to run on a user's device.
+
+---
+
+## Example
+
+Run the included example app to see all three rules fire:
+
+```bash
+cd example
+flutter run
+```
+
+The example demonstrates:
+- A 28×28 icon button (too small — A11Y-001)
+- An IconButton with no tooltip (no label — A11Y-002)
+- Grey text on white (~2.3:1 — A11Y-003)
+- An image with no semanticLabel (no alt text — A11Y-002)
+- Correct implementations that produce zero issues
+
+---
+
+## Limitations
+
+- **Contrast detection** inspects `RenderParagraph` and resolves background colour from `RenderDecoratedBox` / `ColoredBox` ancestors. It may miss backgrounds set via custom `Container` builders or `Theme`-only colours. Consider it a helpful assistant, not a substitute for a full contrast analyser.
+- **Dynamic `Theme.of(context)` backgrounds** are not resolved at the render-object level. The rule only sees colours that are concretely applied to a render object.
+- The semantics tree scan runs on the Flutter framework thread and walks every semantics node. For extremely deep trees with thousands of nodes, the debounce (600 ms) keeps things responsive.
+
+---
+
+## Contributing
+
+Contributions are welcome! Please see the [contributing guidelines](CONTRIBUTING.md) and our [developer docs](DEVELOPER.md).
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feat/my-feature`)
+3. Commit your changes (`git commit -m 'Add feature'`)
+4. Push to the branch (`git push origin feat/my-feature`)
+5. Open a Pull Request
+
+---
+
+## License
+
+```
+MIT License
+
+Copyright (c) 2026 Fares Mohamed
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -136,7 +293,4 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-## Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
+```

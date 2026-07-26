@@ -86,7 +86,7 @@ class AuditPanel extends StatelessWidget {
                   IconButton(
                     icon: const Icon(Icons.close, size: 16),
                     onPressed: onClose,
-                    tooltip: 'Close audit panel',
+                    // tooltip: 'Close audit panel',
                     padding: EdgeInsets.zero,
                     visualDensity: VisualDensity.compact,
                   ),
@@ -290,6 +290,44 @@ class _IssueRow extends StatelessWidget {
                     ],
                   ),
                 ),
+                // In _IssueRow expanded section (audit_panel.dart)
+                if (issue.creatorChain != null) ...[
+                  const SizedBox(height: 6),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 15),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.surfaceVariant,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Widget: ${issue.widgetType ?? "unknown"}',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: Theme.of(context).colorScheme.onSurface,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            issue.creatorChain!,
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontFamily: 'monospace',
+                              height: 1.5,
+                              color: Color(0xFF8E8E93),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ],
           ),
