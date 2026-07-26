@@ -1,6 +1,6 @@
 name: flutter_access_monitor
 description: Real-time accessibility monitor for Flutter apps (detects semantics, contrast, and UI issues live)
-version: 0.0.7
+version: 0.0.8
 homepage: https://github.com/prof-fares/flutter_access_monitor
 repository: https://github.com/prof-fares/flutter_access_monitor
 
